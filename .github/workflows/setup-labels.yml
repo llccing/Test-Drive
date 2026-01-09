@@ -45,8 +45,8 @@ jobs:
             // Create labels that don't exist
             for (const label of labels) {
               if (existingLabelNames.has(label.name)) {
-                console.log(`Label "${label.name}" already exists, skipping...`);
-                // Optionally update the label if it exists but has different color/description
+                console.log(`Label "${label.name}" already exists, updating...`);
+                // Update the label to ensure correct color and description
                 await github.rest.issues.updateLabel({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
