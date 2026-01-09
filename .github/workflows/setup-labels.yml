@@ -1,0 +1,70 @@
+name: Setup Repository Labels
+
+on:
+  # Run manually via workflow dispatch
+  workflow_dispatch:
+  # Run when repository is created (using repository_dispatch event)
+  repository_dispatch:
+    types: [created]
+
+jobs:
+  setup-labels:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+
+    steps:
+      - name: Create labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labels = [
+              { name: 'Sedan (轿车)', color: 'FF5733', description: 'Sedan vehicle type' },
+              { name: 'SUV', color: '33FF57', description: 'SUV vehicle type' },
+              { name: 'MPV', color: '3357FF', description: 'MPV vehicle type' },
+              { name: 'Coupe (跑车)', color: 'F033FF', description: 'Coupe/Sports car vehicle type' },
+              { name: 'EV (纯电)', color: '33FFF0', description: 'Pure electric vehicle' },
+              { name: 'PHEV (插混)', color: 'FF33A8', description: 'Plug-in hybrid electric vehicle' },
+              { name: 'ICE (燃油)', color: 'FFD733', description: 'Internal combustion engine vehicle' },
+              { name: '10-20w', color: '8E33FF', description: 'Price range: 100,000-200,000 RMB' },
+              { name: '20-30w', color: 'FF8E33', description: 'Price range: 200,000-300,000 RMB' },
+              { name: '30w+', color: '33FF8E', description: 'Price range: 300,000+ RMB' },
+              { name: 'Recommended (推荐)', color: '00FF00', description: 'Recommended vehicle' },
+              { name: 'Avoid (避雷)', color: 'FF0000', description: 'Not recommended vehicle' }
+            ];
+
+            // Get existing labels
+            const existingLabels = await github.rest.issues.listLabelsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo
+            });
+
+            const existingLabelNames = new Set(existingLabels.data.map(label => label.name));
+
+            // Create labels that don't exist
+            for (const label of labels) {
+              if (existingLabelNames.has(label.name)) {
+                console.log(`Label "${label.name}" already exists, skipping...`);
+                // Optionally update the label if it exists but has different color/description
+                await github.rest.issues.updateLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name: label.name,
+                  color: label.color,
+                  description: label.description
+                });
+                console.log(`Updated label "${label.name}"`);
+              } else {
+                await github.rest.issues.createLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name: label.name,
+                  color: label.color,
+                  description: label.description
+                });
+                console.log(`Created label "${label.name}"`);
+              }
+            }
+
+            console.log('Label setup complete!');
